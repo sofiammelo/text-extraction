@@ -1,8 +1,9 @@
+from flask import Flask, request, jsonify
 from PyPDF2 import PdfReader
 from PyPDF2.errors import PdfReadError
 import re
 
-pdf_recebido = "lorem-ipsum.pdf" #Guarda o pdf em uma varíavel
+app = Flask(__name__)
 
 #Função que valida o pdf. Verifica se ta corrompido, ilegível ou de qualquer forma que impossibilita a leitura
 def validar_pdf(pdf_recebido):
@@ -89,16 +90,19 @@ def dividir_chunks(texto_limpo, max_palavras = 300):
 
     return chunks
 
-#Caso seja possível fazer a leitura prosseguimos para extração e assim por diante
-if validar_pdf(pdf_recebido):
-    texto_extraido = extrair_texto(pdf_recebido)
+@app.route("/extractions", methods = ["POST"])
+def processar_pdf():
+    pdf_recebido = request.files["file"]
 
-    if texto_extraido is not None:
-        texto_limpo = limpar_texto(texto_extraido)
-        chunks = dividir_chunks(texto_limpo)
+    if validar_pdf(pdf_recebido):
+        texto_extraido = extrair_texto(pdf_recebido)
 
-#Imprimi os chunks(mostra cada chunk pra diferenciar)
-for i, chunk in enumerate(chunks, start = 1):
-    print(f"Chunk {i}:")
-    print(chunk)
-    print()
+        if texto_extraido is not None:
+            texto_limpo = limpar_texto(texto_extraido)
+
+            return jsonify({
+                "message": texto_limpo
+            }), 200
+
+if __name__ == "__main__":
+    app.run(debug = True)
